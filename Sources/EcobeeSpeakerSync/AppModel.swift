@@ -4,7 +4,8 @@ import SwiftUI
 
 @MainActor
 final class AppModel: ObservableObject {
-    static let defaultVolume = 30.0
+    /// With a Mac volume to scale it, a slider starts at full; without one, low.
+    var defaultVolume: Double { macLevel.volume == nil ? 30 : 100 }
 
     @Published var speakers: [Speaker] = []
     @Published var snapshot = Engine.Snapshot()
@@ -12,6 +13,7 @@ final class AppModel: ObservableObject {
     @Published var volumes: [String: Double] { didSet { save(); apply() } }
     /// Off at every launch, so that the Mac is never muted unexpectedly.
     @Published var isOn = false { didSet { if isOn { engine?.start() } else { engine?.stop() } } }
+    @Published var macLevel = MacVolume.Level(volume: nil, muted: false)
     @Published var opensAtLogin = false
     @Published var loginError: String?
 
@@ -19,6 +21,7 @@ final class AppModel: ObservableObject {
     private let isDemo: Bool
     private var engine: Engine?
     private var browser: SpeakerBrowser?
+    private var macVolume: MacVolume?
 
     init() {
         isDemo = false
@@ -33,6 +36,13 @@ final class AppModel: ObservableObject {
             }
         }
         browser?.start()
+        macVolume = MacVolume { [weak self] level in
+            MainActor.assumeIsolated {
+                self?.macLevel = level
+                self?.apply()
+            }
+        }
+        if let level = macVolume?.level { macLevel = level }
         if let sender {
             Self.endOrphans(sender: sender)
             engine = Engine(source: SystemAudioSource(), senderTool: sender) { [weak self] s in
@@ -71,12 +81,13 @@ final class AppModel: ObservableObject {
         case .noSpeakers: return "Tick the ecobees to play on"
         case .connecting: return "Connecting…"
         case .resting: return "Waiting for sound"
+        case .playing where macLevel.muted: return "The Mac is muted, so the ecobees are too"
         case .playing: return snapshot.hasSound ? "Playing the Mac’s sound" : "Connected. Play something on this Mac."
         }
     }
 
     func volume(of id: String) -> Binding<Double> {
-        Binding { self.volumes[id] ?? Self.defaultVolume } set: { self.volumes[id] = $0 }
+        Binding { self.volumes[id] ?? self.defaultVolume } set: { self.volumes[id] = $0 }
     }
 
     func isSelected(_ id: String) -> Binding<Bool> {
@@ -99,7 +110,7 @@ final class AppModel: ObservableObject {
 
     private func apply() {
         engine?.setSpeakers(speakers.filter { selected.contains($0.id) }
-            .map { ($0, Int((volumes[$0.id] ?? Self.defaultVolume).rounded())) })
+            .map { ($0, macLevel.applied(to: volumes[$0.id] ?? defaultVolume)) })
     }
 
     private func save() {

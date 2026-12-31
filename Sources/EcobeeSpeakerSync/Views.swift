@@ -88,7 +88,7 @@ struct GuideView: View {
                     ? "On an iPhone or iPad, add each ecobee to Apple Home. Open its settings there and turn on “AirPlay Speaker (Beta)”. This Mac must be on the same network. If macOS asks to let Ecobee Speaker Sync find devices on your local network, choose Allow."
                     : "Found: " + model.speakers.map(\.name).joined(separator: ", ") + ".")
             step(3, done: model.chosenCount > 0, "Tick the ecobees to play on",
-                 "Click the speaker icon in the menu bar. Each ecobee has its own volume.")
+                 "Click the speaker icon in the menu bar. The Mac’s volume keys change them all, and each ecobee has its own slider.")
             step(4, done: model.snapshot.phase == .playing && model.snapshot.hasSound, "Switch it on and play something",
                  "Any app works. The Mac’s own speakers go silent while it is on. The first time, macOS asks to let the app record system audio: choose Allow. If the ecobees stay silent, check System Settings > Privacy & Security > Screen & System Audio Recording.")
         }

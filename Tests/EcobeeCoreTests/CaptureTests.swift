@@ -103,6 +103,40 @@ final class CaptureTests: XCTestCase {
         XCTAssertLessThan(residue, amplitude / 5)
     }
 
+    func testMacVolumeAndMuteScaleTheSliders() {
+        XCTAssertEqual(MacVolume.Level(volume: 0.5, muted: false).applied(to: 80), 40)
+        XCTAssertEqual(MacVolume.Level(volume: 0.5, muted: true).applied(to: 80), 0)
+        XCTAssertEqual(MacVolume.Level(volume: nil, muted: false).applied(to: 80), 80)
+    }
+
+    /// Changes the volume and mute of a virtual device, which has no speaker, and puts them back.
+    func testFollowsTheVolumeKeysOfADevice() throws {
+        let device = try XCTUnwrap(virtualOutput(), "Needs a virtual audio device such as BlackHole")
+        var volume = AudioObjectPropertyAddress(mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+                                                mScope: kAudioObjectPropertyScopeOutput, mElement: 0)
+        var mute = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute,
+                                              mScope: kAudioObjectPropertyScopeOutput, mElement: 0)
+        var oldVolume = Float32(0), oldMute = UInt32(0), size = UInt32(4)
+        XCTAssertEqual(AudioObjectGetPropertyData(device, &volume, 0, nil, &size, &oldVolume), noErr)
+        XCTAssertEqual(AudioObjectGetPropertyData(device, &mute, 0, nil, &size, &oldMute), noErr)
+        defer {
+            AudioObjectSetPropertyData(device, &volume, 0, nil, 4, &oldVolume)
+            AudioObjectSetPropertyData(device, &mute, 0, nil, 4, &oldMute)
+        }
+        var seen: [MacVolume.Level] = []
+        let follower = MacVolume(device: device) { seen.append($0) }
+        var newVolume: Float32 = oldVolume > 0.5 ? 0.25 : 0.75, muted = UInt32(1), unmuted = UInt32(0)
+        AudioObjectSetPropertyData(device, &volume, 0, nil, 4, &newVolume)
+        AudioObjectSetPropertyData(device, &mute, 0, nil, 4, &unmuted)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertEqual(follower.level.volume ?? -1, Double(newVolume), accuracy: 0.05)
+        XCTAssertFalse(follower.level.muted)
+        AudioObjectSetPropertyData(device, &mute, 0, nil, 4, &muted)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertTrue(follower.level.muted)
+        XCTAssertEqual(seen.last, follower.level)
+    }
+
     private func virtualOutput() -> AudioObjectID? {
         func address(_ s: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
             .init(mSelector: s, mScope: scope, mElement: kAudioObjectPropertyElementMain)
