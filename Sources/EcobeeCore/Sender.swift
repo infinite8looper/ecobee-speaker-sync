@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Streams to one speaker through one cliairplay process. Used only on the engine's queue.
 final class Sender {
@@ -17,10 +18,15 @@ final class Sender {
     private let audio = Pipe()
     private var queue = Data()
     private var stopping = false
+    private var volume: Int
+    private var sentVolume: Int?
+    private var volumeSentAtMs = 0
+    private static let log = Logger(subsystem: "io.github.infinite8looper.ecobee-speaker-sync", category: "sender")
     private static let maxQueuedBytes = Timeline.sampleRate * Timeline.bytesPerFrame * 4
 
     init(speaker: Speaker, tool: URL, volume: Int, on dispatchQueue: DispatchQueue) {
         self.speaker = speaker
+        self.volume = volume
         commandPath = NSTemporaryDirectory() + "ecobee-speaker-sync-\(UUID().uuidString).pipe"
         guard mkfifo(commandPath, 0o600) == 0 else { fail("Could not create a control pipe"); return }
         // Read-write, so opening does not wait for the sender to open its end.
@@ -68,7 +74,16 @@ final class Sender {
         }
     }
 
-    func setVolume(_ volume: Int) { send("VOLUME=\(volume)\n") }
+    func setVolume(_ volume: Int) { self.volume = volume }
+
+    /// Sends the latest volume, at most ten times a second. The first one goes out even if it is
+    /// the starting volume, because the sender does not pass on a starting volume of 0.
+    func syncVolume(_ now: Int) {
+        guard isActive, state != .connecting, volume != sentVolume, now - volumeSentAtMs >= 100 else { return }
+        sentVolume = volume
+        volumeSentAtMs = now
+        send("VOLUME=\(volume)\n")
+    }
 
     func stop() {
         guard !stopping else { return }
@@ -87,6 +102,8 @@ final class Sender {
     }
 
     private func handle(line: String) {
+        // Holds the speaker's answer to a volume change.
+        if line.contains("volume ->") { Self.log.notice("\(line, privacy: .public)") }
         guard isActive, let status = SenderStatus(line: line) else { return }
         switch status {
         case .connected: break

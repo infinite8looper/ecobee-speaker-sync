@@ -4,7 +4,7 @@ Play your Mac's sound on all your ecobee thermostats at once. Music, podcasts, a
 
 macOS can send its sound to [only one AirPlay speaker at a time](https://support.apple.com/en-us/105068) from Control Center. This small menu bar app sends it to several and starts them together.
 
-> **Early version.** Tests cover the capture and the streaming, using software AirPlay receivers. Playing out loud on ecobees has not been tested yet.
+> **Early version.** Tests cover the capture and the streaming, using software AirPlay receivers. It has played in sync on three ecobees in one home.
 
 <img src="docs/images/panel.png" width="320" alt="The menu bar panel: an on/off switch, then a tick box and a volume slider for each ecobee">
 
@@ -37,13 +37,14 @@ The setup guide opens the first time and ticks off each step as it is done.
 
 1. **Turn on AirPlay on each ecobee.** In Apple Home on an iPhone or iPad, open the ecobee's settings and turn on AirPlay. It may be listed as "AirPlay Speaker (Beta)".
 2. **Allow local network access** if macOS asks. The app needs it to reach the ecobees.
-3. **Tick your ecobees.** Click the speaker icon in the menu bar. Each ecobee has its own volume.
+3. **Tick your ecobees.** Click the speaker icon in the menu bar. Each ecobee has its own volume slider.
 4. **Switch it on and play something.** The first time, macOS asks to let the app record system audio. Choose **Allow**.
 
 ## Good to know
 
 - **Not for video.** Sound reaches the ecobees about two seconds after the Mac plays it, so it will not match the picture. Pausing and skipping lag by the same amount.
 - **The Mac goes silent** while the switch is on. Switch it off to hear the Mac again.
+- **The Mac's volume keys** change all ecobees together, and mute mutes them. The sliders set how loud each one is compared with the others. If the Mac's output has no volume control, as with some monitors, only the sliders work.
 - **Everything is sent**, including alerts and calls. Turn on a Focus to keep notifications quiet.
 - The app keeps the Mac from sleeping on its own while it plays. After 10 minutes of silence it lets go of the ecobees, and the next sound brings them back after a few seconds.
 - Nothing is recorded to disk. The app stores only which ecobees you ticked and their volumes.

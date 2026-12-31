@@ -100,7 +100,7 @@ public final class Engine: @unchecked Sendable {
                     senders[id] = nil
                     continue
                 }
-                if target.volume != targets[id]?.volume { sender.setVolume(target.volume) }
+                sender.setVolume(target.volume)
             }
             targets = next
             if targets.isEmpty { endSession(); stopSource() }
@@ -124,6 +124,7 @@ public final class Engine: @unchecked Sendable {
                 options: [.userInitiated, .idleSystemSleepDisabled, .latencyCritical], reason: "Playing on ecobees")
             connect(now)
         }
+        senders.values.forEach { $0.syncVolume(now) }
         publish()
     }
 
