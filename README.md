@@ -13,21 +13,21 @@ macOS can send its sound to [only one AirPlay speaker at a time](https://support
 ## What you need
 
 - A Mac with macOS 14.4 or newer. Only Apple silicon has been tried.
-- Apple's command line tools. The installer offers to install them if they are missing.
+- Apple's command line tools. If they are missing, macOS offers to install them when you run the install command. Run it again afterwards.
 - ecobees that support AirPlay, on the same network as the Mac. Developed with the Smart Thermostat Premium.
 - An iPhone or iPad, once, to turn on AirPlay. A HomePod was not needed.
 
 ## Install
 
+Paste this into Terminal:
+
 ```bash
-git clone https://github.com/infinite8looper/ecobee-speaker-sync.git
-cd ecobee-speaker-sync
-./install.sh
+git clone https://github.com/infinite8looper/ecobee-speaker-sync.git && ecobee-speaker-sync/install.sh
 ```
 
-This downloads [cliairplay](https://github.com/music-assistant/airplay-cli), checks its SHA-256, builds the app and puts it in `~/Applications`.
+This downloads the code and [cliairplay](https://github.com/music-assistant/airplay-cli), checks its SHA-256, builds the app and puts it in `~/Applications`.
 
-To update, run `git pull && ./install.sh`. macOS may then ask for the permissions again. To remove the app, run `./install.sh --uninstall`.
+To update, run `git pull && ./install.sh` in the `ecobee-speaker-sync` folder. macOS may then ask for the permissions again. To remove the app, run `./install.sh --uninstall` there.
 
 ## Set up
 
