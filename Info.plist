@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>io.github.infinite8looper.ecobee-speaker-sync</string>
+<key>CFBundleName</key><string>Ecobee Speaker Sync</string>
+<key>CFBundleExecutable</key><string>EcobeeSpeakerSync</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>14.4</string>
+<key>LSUIElement</key><true/>
+<key>NSLocalNetworkUsageDescription</key><string>Finds your ecobees and plays music on them.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Sends what your Mac plays to your ecobees. Nothing is saved.</string>
+<key>NSBonjourServices</key><array><string>_airplay._tcp</string></array>
+</dict></plist>
