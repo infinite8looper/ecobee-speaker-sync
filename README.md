@@ -22,12 +22,18 @@ macOS can send its sound to [only one AirPlay speaker at a time](https://support
 Paste this into Terminal:
 
 ```bash
-git clone https://github.com/infinite8looper/ecobee-speaker-sync.git && ecobee-speaker-sync/install.sh
+curl -fsSL https://raw.githubusercontent.com/infinite8looper/ecobee-speaker-sync/main/install.sh | bash
 ```
 
-This downloads the code and [cliairplay](https://github.com/music-assistant/airplay-cli), checks its SHA-256, builds the app and puts it in `~/Applications`.
+This downloads the code to a temporary folder, gets [cliairplay](https://github.com/music-assistant/airplay-cli) and checks its SHA-256, builds the app and puts it in `~/Applications`.
 
-To update, run `git pull && ./install.sh` in the `ecobee-speaker-sync` folder. macOS may then ask for the permissions again. To remove the app, run `./install.sh --uninstall` there.
+To update, run the same command again. macOS may then ask for the permissions again. To remove the app:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/infinite8looper/ecobee-speaker-sync/main/install.sh | bash -s -- --uninstall
+```
+
+From a copy of this repo, `./install.sh` and `./install.sh --uninstall` do the same.
 
 ## Set up
 
