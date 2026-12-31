@@ -3,7 +3,7 @@ import XCTest
 
 /// Streams through the real sender to real AirPlay receivers (shairport-sync) that write
 /// what they would play to a file, so these tests make no sound.
-/// Needs `scripts/fetch-cliairplay.sh` and `brew install shairport-sync librespot`.
+/// Needs `scripts/fetch-cliairplay.sh` and `brew install shairport-sync`.
 final class StreamingTests: XCTestCase {
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
@@ -64,11 +64,20 @@ final class StreamingTests: XCTestCase {
         return (data, url)
     }
 
-    /// Emits the file, then stays running without output, as librespot does when paused.
+    /// Reads a file as it grows. Unlike captured audio, it waits for the speakers.
+    private final class FileSource: AudioSource {
+        let isLive = false
+        private let url: URL
+        private var handle: FileHandle?
+        init(_ url: URL) { self.url = url }
+        func start() throws { handle = try FileHandle(forReadingFrom: url) }
+        func stop() { handle = nil }
+        func read(maxBytes: Int) -> Data { (try? handle?.read(upToCount: maxBytes)) ?? Data() }
+        func discardBacklog() {}
+    }
+
     private func makeEngine(playing file: URL, idleTimeoutMs: Int = 20_000) -> Engine {
-        let e = Engine(source: .init(executable: URL(fileURLWithPath: "/usr/bin/tail"),
-                                     arguments: ["-c", "+1", "-f", file.path]),
-                       senderTool: Self.sender, idleTimeoutMs: idleTimeoutMs) { [weak self] s in
+        let e = Engine(source: FileSource(file), senderTool: Self.sender, idleTimeoutMs: idleTimeoutMs) { [weak self] s in
             guard let self else { return }
             lock.withLock { self.snapshot = s }
         }
@@ -135,7 +144,7 @@ final class StreamingTests: XCTestCase {
         e.setSpeakers([(a, 50)])
         e.start()
         waitUntil("playing") { current().speakers["rx0"] == .playing }
-        waitUntil("released") { current().phase == .waiting && current().speakers.isEmpty }
+        waitUntil("released") { current().phase == .resting && current().speakers.isEmpty }
         var more = Data(count: 176_400)
         more.withUnsafeMutableBytes { arc4random_buf($0.baseAddress!, $0.count) }
         let h = try FileHandle(forWritingTo: file)
@@ -159,17 +168,34 @@ final class StreamingTests: XCTestCase {
         waitUntil("audio heard") { ((try? Data(contentsOf: out))?.range(of: pcm)) != nil }
     }
 
-    /// The real librespot must offer the speaker name that people pick in Spotify.
-    func testLibrespotOffersTheSpeaker() async throws {
-        let base = Engine.Command.librespot(at: try Self.brewTool("librespot"), name: "Engine Test")
-        let e = Engine(source: .init(executable: base.executable, arguments: base.arguments + ["--zeroconf-port", "47202"]),
-                       senderTool: Self.sender) { _ in }
+    /// Turning the engine off must release the source, or the Mac would stay muted.
+    func testStoppingReleasesTheSource() throws {
+        let (a, _) = try receiver(0, basePort: 5690)
+        sleep(1)
+        let source = CountingSource()
+        let e = Engine(source: source, senderTool: Self.sender) { _ in }
         engine = e
         e.start()
-        try await Task.sleep(for: .seconds(3))
-        let (data, _) = try await URLSession.shared.data(from: URL(string: "http://127.0.0.1:47202/?action=getInfo")!)
-        let info = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        XCTAssertEqual(info["remoteName"] as? String, "Engine Test")
-        XCTAssertEqual(info["groupStatus"] as? String, "GROUP")
+        usleep(200_000)
+        XCTAssertFalse(source.running, "nothing may be captured while no speaker is chosen")
+        e.setSpeakers([(a, 50)])
+        usleep(200_000)
+        XCTAssertTrue(source.running)
+        e.setSpeakers([])
+        usleep(200_000)
+        XCTAssertFalse(source.running)
+        e.setSpeakers([(a, 50)])
+        usleep(200_000)
+        e.stop()
+        XCTAssertFalse(source.running)
+    }
+
+    private final class CountingSource: AudioSource {
+        let isLive = true
+        private(set) var running = false
+        func start() { running = true }
+        func stop() { running = false }
+        func read(maxBytes: Int) -> Data { Data(count: maxBytes) }
+        func discardBacklog() {}
     }
 }

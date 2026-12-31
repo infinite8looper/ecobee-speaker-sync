@@ -1,34 +1,33 @@
-# spotify-ecobee
+# ecobee-speaker-sync
 
-Play Spotify on all your ecobee thermostats at once, from a small Mac menu bar app.
+Play your Mac's sound on all your ecobee thermostats at once. Music, podcasts, a browser tab: whatever the Mac plays goes to every ecobee you tick.
 
-The app adds a speaker called **All Ecobees** to Spotify. Pick it on your phone, tablet or computer, and the Mac sends the music to every ecobee you ticked.
+macOS can send its sound to [only one AirPlay speaker at a time](https://support.apple.com/en-us/105068) from Control Center. This small menu bar app sends it to several and starts them together.
 
-> **Early version.** Tests cover the streaming with software AirPlay receivers. Playing music out loud on ecobees has not been tested yet.
+> **Early version.** Tests cover the capture and the streaming, using software AirPlay receivers. Playing out loud on ecobees has not been tested yet.
 
-<img src="docs/images/panel.png" width="320" alt="The menu bar panel: a tick box and a volume slider for each ecobee">
+<img src="docs/images/panel.png" width="320" alt="The menu bar panel: an on/off switch, then a tick box and a volume slider for each ecobee">
 
 *The pictures show sample room names.*
 
 ## What you need
 
-- A Mac with macOS 14 or newer that stays on while music plays. Only Apple silicon has been tried.
-- [Homebrew](https://brew.sh) and Apple's command line tools. The installer offers to install the tools if they are missing.
-- Spotify Premium.
+- A Mac with macOS 14.4 or newer. Only Apple silicon has been tried.
+- Apple's command line tools. The installer offers to install them if they are missing.
 - ecobees that support AirPlay, on the same network as the Mac. Developed with the Smart Thermostat Premium.
 - An iPhone or iPad, once, to turn on AirPlay. A HomePod was not needed.
 
 ## Install
 
 ```bash
-git clone https://github.com/infinite8looper/spotify-ecobee.git
-cd spotify-ecobee
+git clone https://github.com/infinite8looper/ecobee-speaker-sync.git
+cd ecobee-speaker-sync
 ./install.sh
 ```
 
-This installs [librespot](https://github.com/librespot-org/librespot), downloads [cliairplay](https://github.com/music-assistant/airplay-cli), checks its SHA-256, builds the app and puts it in `~/Applications`.
+This downloads [cliairplay](https://github.com/music-assistant/airplay-cli), checks its SHA-256, builds the app and puts it in `~/Applications`.
 
-To update, run `git pull && ./install.sh`. To remove the app, run `./install.sh --uninstall`.
+To update, run `git pull && ./install.sh`. macOS may then ask for the permissions again. To remove the app, run `./install.sh --uninstall`.
 
 ## Set up
 
@@ -38,41 +37,44 @@ The setup guide opens the first time and ticks off each step as it is done.
 
 1. **Turn on AirPlay on each ecobee.** In Apple Home on an iPhone or iPad, open the ecobee's settings and turn on AirPlay. It may be listed as "AirPlay Speaker (Beta)".
 2. **Allow local network access** if macOS asks. The app needs it to reach the ecobees.
-3. **Tick your ecobees.** Click the thermometer icon in the menu bar. Each ecobee has its own volume.
-4. **Pick All Ecobees in Spotify.** Play a song, tap the devices icon and choose it. Spotify's volume control changes all of them together.
+3. **Tick your ecobees.** Click the speaker icon in the menu bar. Each ecobee has its own volume.
+4. **Switch it on and play something.** The first time, macOS asks to let the app record system audio. Choose **Allow**.
 
 ## Good to know
 
-- Expect a few seconds before music starts, and about two seconds after a pause or skip.
-- The ecobees are released after 20 seconds of silence.
-- Anyone on your network with Spotify Premium can pick All Ecobees.
-- The app stores the ecobees you ticked and their volumes. It does not store your Spotify login.
+- **Not for video.** Sound reaches the ecobees about two seconds after the Mac plays it, so it will not match the picture. Pausing and skipping lag by the same amount.
+- **The Mac goes silent** while the switch is on. Switch it off to hear the Mac again.
+- **Everything is sent**, including alerts and calls. Turn on a Focus to keep notifications quiet.
+- The app keeps the Mac from sleeping on its own while it plays. After 10 minutes of silence it lets go of the ecobees, and the next sound brings them back after a few seconds.
+- Nothing is recorded to disk. The app stores only which ecobees you ticked and their volumes.
 
 ## If something is wrong
 
 | Problem | Try |
 |-|-|
 | No ecobees found | Check AirPlay in Apple Home, then **Search again**. Check System Settings > Privacy & Security > Local Network. |
-| All Ecobees is not in Spotify | Use the same network as the Mac, not a guest network. If the macOS firewall is on, allow librespot. |
+| Connected, but no sound | Check System Settings > Privacy & Security > Screen & System Audio Recording, then switch off and on. |
 | "In use elsewhere" | Another device took over that ecobee. Untick and tick it to take it back. |
 | "Not reachable, retrying" | Hover over the message for the reason. |
 
 ## How it works
 
-librespot acts as the Spotify speaker and hands raw audio to the app. The app gives every 10 ms of audio one wall-clock play time and feeds one cliairplay process per ecobee. The ecobees follow a shared clock, so a given moment of the song is due on all of them at the same instant. An ecobee ticked mid-song joins at the current position.
+A Core Audio process tap captures what the Mac plays. The app gives every 10 ms of audio one wall-clock play time and feeds one cliairplay process per ecobee. The ecobees follow a shared clock, so a given moment is due on all of them at the same instant. An ecobee ticked later joins at the current position. The Mac's audio clock and its system clock differ slightly, so the app adjusts the audio rate by up to 0.1% to keep the delay steady.
 
 ## Develop
 
 ```bash
-brew install librespot shairport-sync
+brew install shairport-sync
 scripts/fetch-cliairplay.sh
-swift test --parallel
+swift test -c release -Xswiftc -enable-testing --parallel
 ```
 
-The streaming tests use real AirPlay receivers that write to files, so they make no sound. To redraw the pictures, run `swift run SpotifyEcobee --render-screenshots docs/images`.
+The streaming tests use real AirPlay receivers that write to files. The capture test plays a tone to a virtual audio device, such as [BlackHole](https://github.com/ExistentialAudio/BlackHole). None of them makes a sound, but the capture test mutes the Mac for a few seconds, and the terminal needs the System Audio Recording permission.
+
+To redraw the pictures, run `swift run EcobeeSpeakerSync --render-screenshots docs/images`.
 
 ## Licenses and notices
 
-This project's code is under the [MIT License](LICENSE). It runs two separate programs that keep their own licenses: librespot (MIT) and cliairplay (GPL-3.0).
+This project's code is under the [MIT License](LICENSE). It runs cliairplay as a separate program, which keeps its own license (GPL-3.0).
 
-librespot is an unofficial Spotify client and may stop working if Spotify changes its service. Check Spotify's terms before using it. This project is not affiliated with Spotify, ecobee or Apple.
+This project is not affiliated with ecobee or Apple.

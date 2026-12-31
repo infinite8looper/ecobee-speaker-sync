@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "SpotifyEcobee",
-    platforms: [.macOS(.v14)],
+    name: "EcobeeSpeakerSync",
+    platforms: [.macOS("14.4")],
     targets: [
         .target(name: "EcobeeCore"),
-        .executableTarget(name: "SpotifyEcobee", dependencies: ["EcobeeCore"]),
+        .executableTarget(name: "EcobeeSpeakerSync", dependencies: ["EcobeeCore"]),
         .testTarget(name: "EcobeeCoreTests", dependencies: ["EcobeeCore"]),
     ]
 )

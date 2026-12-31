@@ -7,10 +7,15 @@ struct PanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Spotify Ecobee").font(.headline)
-                Text(model.status).font(.subheadline).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Play on ecobees").font(.headline)
+                    Text(model.status).font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Toggle("Play on ecobees", isOn: $model.isOn).toggleStyle(.switch).labelsHidden()
+                    .disabled(!model.isOn && (!model.toolsInstalled || model.chosenCount == 0))
             }
             Divider()
             if model.speakers.isEmpty {
@@ -74,18 +79,18 @@ struct GuideView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Play Spotify on all your ecobees").font(.title2.bold())
-            step(1, done: model.toolsInstalled, "Helpers installed",
-                 model.toolsInstalled ? "The Spotify and AirPlay helpers are in place."
+            Text("Play your Mac’s sound on all your ecobees").font(.title2.bold())
+            step(1, done: model.toolsInstalled, "Helper installed",
+                 model.toolsInstalled ? "The AirPlay helper is in place."
                     : "A helper is missing. Run install.sh again.")
             step(2, done: !model.speakers.isEmpty, "Turn on AirPlay on each ecobee",
                  model.speakers.isEmpty
-                    ? "On an iPhone or iPad, add each ecobee to Apple Home. Open its settings there and turn on “AirPlay Speaker (Beta)”. This Mac must be on the same network. If macOS asks to let Spotify Ecobee find devices on your local network, choose Allow."
+                    ? "On an iPhone or iPad, add each ecobee to Apple Home. Open its settings there and turn on “AirPlay Speaker (Beta)”. This Mac must be on the same network. If macOS asks to let Ecobee Speaker Sync find devices on your local network, choose Allow."
                     : "Found: " + model.speakers.map(\.name).joined(separator: ", ") + ".")
             step(3, done: model.chosenCount > 0, "Tick the ecobees to play on",
-                 "Click the thermometer icon in the menu bar. Each ecobee has its own volume.")
-            step(4, done: model.snapshot.phase == .playing, "Pick “\(AppModel.speakerName)” in Spotify",
-                 "On a phone, tablet or computer on the same network, play a song, tap the devices icon and choose “\(AppModel.speakerName)”. Spotify Premium is needed.")
+                 "Click the speaker icon in the menu bar. Each ecobee has its own volume.")
+            step(4, done: model.snapshot.phase == .playing && model.snapshot.hasSound, "Switch it on and play something",
+                 "Any app works. The Mac’s own speakers go silent while it is on. The first time, macOS asks to let the app record system audio: choose Allow. If the ecobees stay silent, check System Settings > Privacy & Security > Screen & System Audio Recording.")
         }
         .padding(24)
         .frame(width: 480, alignment: .leading)

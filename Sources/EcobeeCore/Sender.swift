@@ -21,7 +21,7 @@ final class Sender {
 
     init(speaker: Speaker, tool: URL, volume: Int, on dispatchQueue: DispatchQueue) {
         self.speaker = speaker
-        commandPath = NSTemporaryDirectory() + "spotify-ecobee-\(UUID().uuidString).pipe"
+        commandPath = NSTemporaryDirectory() + "ecobee-speaker-sync-\(UUID().uuidString).pipe"
         guard mkfifo(commandPath, 0o600) == 0 else { fail("Could not create a control pipe"); return }
         // Read-write, so opening does not wait for the sender to open its end.
         commandFD = open(commandPath, O_RDWR | O_NONBLOCK | O_CLOEXEC)
@@ -30,7 +30,7 @@ final class Sender {
         _ = fcntl(audioFD, F_SETFD, FD_CLOEXEC)
         let arguments = speaker.senderArguments + [
             "--port", String(speaker.port), "--volume", String(volume),
-            "--client-name", "Spotify", "--cmdpipe", commandPath, speaker.address,
+            "--client-name", "Mac", "--cmdpipe", commandPath, speaker.address,
         ]
         do {
             helper = try Helper(executable: tool, arguments: arguments, stdin: audio, queue: dispatchQueue,

@@ -8,16 +8,16 @@ enum Main {
         if let i = arguments.firstIndex(of: "--render-screenshots"), i + 1 < arguments.count {
             renderScreenshots(to: URL(fileURLWithPath: arguments[i + 1]))
         } else {
-            SpotifyEcobeeApp.main()
+            EcobeeSpeakerSyncApp.main()
         }
     }
 }
 
-struct SpotifyEcobeeApp: App {
+struct EcobeeSpeakerSyncApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        MenuBarExtra("Spotify Ecobee", systemImage: "thermometer.medium") {
+        MenuBarExtra("Ecobee Speaker Sync", systemImage: "hifispeaker.2") {
             PanelView(model: delegate.model) { delegate.showGuide() }
         }
         .menuBarExtraStyle(.window)
